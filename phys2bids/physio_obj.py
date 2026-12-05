@@ -646,7 +646,7 @@ class BlueprintInput:
             distance_mean = []
             for values in self.timeseries[1:]:
                 # Channels may have different sampling rates and lengths.
-                channel = np.asarray(values)
+                channel = np.asarray(values, dtype=float)
                 if channel.size == 0:
                     distance_mean.append(np.nan)
                     continue
@@ -659,6 +659,9 @@ class BlueprintInput:
                 normalized = (channel - low) / (high - low)
                 # Compare distance to the closest signal limit (0 or 1).
                 distance_mean.append(np.mean(np.minimum(normalized, 1 - normalized)))
+
+            if not np.isfinite(distance_mean).any():
+                raise ValueError("No suitable trigger channel found. Specify the -chtrig argument.")
 
             # Set the trigger as the channel with the smallest distance
             self.trigger_idx = int(np.nanargmin(distance_mean) + 1)
