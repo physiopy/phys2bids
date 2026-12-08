@@ -661,7 +661,9 @@ class BlueprintInput:
                 distance_mean.append(np.mean(np.minimum(normalized, 1 - normalized)))
 
             if not np.isfinite(distance_mean).any():
-                raise ValueError("No suitable trigger channel found. Specify the -chtrig argument.")
+                raise ValueError(
+                    "No suitable trigger channel found. Specify the -chtrig argument."
+                )
 
             # Set the trigger as the channel with the smallest distance
             self.trigger_idx = int(np.nanargmin(distance_mean) + 1)
