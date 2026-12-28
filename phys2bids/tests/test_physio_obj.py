@@ -326,3 +326,23 @@ def test_auto_trigger_selection_time():
     test_chtrig = 0
     phys_in = po.BlueprintInput(test_timeseries, test_freq, test_chn_name, test_units, test_chtrig)
     assert phys_in.trigger_idx == 3
+
+
+def test_auto_trigger_selection_mixed_frequencies():
+    """Detect an unnamed pulse channel without aligning channels to a common rate."""
+    time = np.arange(8) / 4
+    respiration = np.array([1.0, 2.0, 3.0, 2.0])
+    pulses = np.array([-5, 5, -5, -5, -5, 5, -5, -5])
+    channels = [time, respiration, np.zeros(8), pulses]
+
+    phys_in = po.BlueprintInput(
+        channels,
+        [4, 2, 4, 4],
+        ["time", "respiration", "unused", "scanner"],
+        ["s", "V", "V", "V"],
+        trigger_idx=0,
+    )
+
+    assert phys_in.trigger_idx == 3
+    for original, stored in zip(channels, phys_in.timeseries):
+        np.testing.assert_array_equal(stored, original)
