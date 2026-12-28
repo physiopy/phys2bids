@@ -643,17 +643,20 @@ class BlueprintInput:
         else:
             # Time-domain automatic trigger detection
             LGR.info("Find the trigger channel by measuring data distance from its value limits.")
-            # Create numpy array with all channels (excluding time)
-            channel_ts = np.array(self.timeseries[1:])
+            # Channels sampled at different rates can have different lengths.
+            # Keep one score per non-time channel so skipped channels retain their index.
+            distance_mean = np.full(self.ch_amount - 1, np.nan)
+            for i, channel in enumerate(self.timeseries[1:]):
+                if not channel.size:
+                    continue
+                channel = channel.astype(float, copy=False)
+                low, high = channel.min(), channel.max()
+                if high == low:
+                    continue
 
-            # Normalize each signal to [0,1]
-            min_ts = np.min(channel_ts, axis=1)[:, None]
-            max_ts = np.max(channel_ts, axis=1)[:, None]
-            channel_ts = (channel_ts - min_ts) / (max_ts - min_ts)
-
-            # Compute distance to the closest signal limit (0 or 1)
-            distance = np.minimum(abs(channel_ts - 0), abs(channel_ts - 1))
-            distance_mean = np.mean(distance, axis=1)
+                # Normalize to [0, 1] and measure distance to the nearest limit.
+                normalized = (channel - low) / (high - low)
+                distance_mean[i] = np.mean(np.minimum(normalized, 1 - normalized))
 
             # Set the trigger as the channel with the smallest distance
             self.trigger_idx = int(np.nanargmin(distance_mean) + 1)
